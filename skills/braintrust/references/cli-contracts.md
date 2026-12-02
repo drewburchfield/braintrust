@@ -55,7 +55,7 @@ AGY_ARGS=(--print "$QUERY" --dangerously-skip-permissions --output-format json)
 [ -n "${bt_agy_model:-}" ] && AGY_ARGS+=(--model "$bt_agy_model")
 if [ "${bt_agy_needs_pty:-false}" = "true" ]; then
   # PTY wrapper prints plain text (no --output-format json), so no jq here
-  python3 "${CLAUDE_PLUGIN_ROOT}/scripts/bt_agy_pty.py" 120 agy --print "$QUERY" --dangerously-skip-permissions ${bt_agy_model:+--model "$bt_agy_model"} 2>/tmp/bt_agy.err
+  python3 "$bt_agy_pty" 120 agy --print "$QUERY" --dangerously-skip-permissions ${bt_agy_model:+--model "$bt_agy_model"} 2>/tmp/bt_agy.err
 else
   timeout 120 agy "${AGY_ARGS[@]}" 2>/tmp/bt_agy.err \
     | jq -r 'if .status=="SUCCESS" then .response else "AGY_FAILED: "+(.error // .status // "empty") end'

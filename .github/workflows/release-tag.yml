@@ -25,8 +25,8 @@ jobs:
       - name: Create v<version> if missing
         run: |
           version="$(jq -r '.version // empty' .claude-plugin/plugin.json)"
-          if [ -z "$version" ]; then
-            echo "plugin.json has no version; not tagging" >&2
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$'; then
+            echo "plugin.json version '${version}' is not semver; not tagging" >&2
             exit 1
           fi
           tag="v${version}"
@@ -38,7 +38,7 @@ jobs:
           # changes that carry this version, so a later description edit does not take the tag.
           sha=""
           for c in $(git log --first-parent --format=%H -- .claude-plugin/plugin.json); do
-            v="$(git show "${c}:.claude-plugin/plugin.json" | jq -r '.version // empty')"
+            v="$(git show "${c}:.claude-plugin/plugin.json" 2>/dev/null | jq -r '.version // empty' 2>/dev/null)" || v=""
             [ "$v" = "$version" ] || break
             sha="$c"
           done

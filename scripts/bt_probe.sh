@@ -111,10 +111,12 @@ agents = false
 TOML
 
 # --- agy PTY wrapper (fallback for non-TTY flush bugs) ---
-# Lives in the private probe folder ($D, from mktemp), never at a fixed /tmp path
-# another account could plant first.
+# Lives in a private per-user folder (mode 700), never at a fixed /tmp path another account
+# could plant first. Manual launches find it through bt_agy_pty in /tmp/bt_models.env.
+bt_tools="${_bt_tmp}/bt-tools"
+private_dir "$bt_tools"
 PTY_SRC="$SCRIPT_DIR/bt_agy_pty.py"
-PTY_BIN="$D/bt_agy_pty.py"
+PTY_BIN="$bt_tools/bt_agy_pty.py"
 if [ -f "$PTY_SRC" ]; then
   cp "$PTY_SRC" "$PTY_BIN"
 else
@@ -516,6 +518,7 @@ echo "xAI slot: ${bt_xai_via:-unavailable}"
 cat > /tmp/bt_models.env << EOF
 bt_agy_available=${bt_agy_available:-false}
 bt_agy_needs_pty=${bt_agy_needs_pty:-false}
+bt_agy_pty=${PTY_BIN}
 bt_agy_model=${bt_agy_model:-}
 bt_agy_fast_model=${bt_agy_fast_model:-}
 bt_codex_available=${bt_codex_available:-false}

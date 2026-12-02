@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: Commit to read and tag (defaults to the head of main, whatever branch the run starts from)
+        description: Commit to read and tag (defaults to the head of main, whatever branch a manual run starts from)
         required: false
 
 permissions:
@@ -20,13 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.sha || 'refs/heads/main' }}
+          ref: ${{ inputs.sha || (github.event_name == 'push' && github.sha) || 'refs/heads/main' }}
           fetch-depth: 0
       - name: Create v<version> if missing
         run: |
           version="$(jq -r '.version // empty' .claude-plugin/plugin.json)"
-          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "plugin.json has no X.Y.Z version (got '${version}'); not tagging" >&2
+          if [ -z "$version" ]; then
+            echo "plugin.json has no version; not tagging" >&2
             exit 1
           fi
           tag="v${version}"

@@ -434,24 +434,25 @@ CHILDREN = set()
 CHILD_LOCK = threading.Lock()
 
 
-def kill_tree(pid):
-    """Kill a child started with start_new_session, plus anything else in its session.
+def kill_tree(*pids):
+    """Kill children started with start_new_session, plus anything else in their sessions.
     GNU timeout moves its command into a new process group inside the same session, so
     killing the process group alone can leave those commands running."""
-    try:
-        os.killpg(pid, signal.SIGKILL)
-    except OSError:
-        pass
-    # macOS pgrep has no -s, so list processes and match their session id.
+    for pid in pids:
+        try:
+            os.killpg(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    # macOS pgrep has no -s, so list processes once and match their session id.
     try:
         out = subprocess.run(["ps", "-A", "-o", "pid="], capture_output=True, text=True, timeout=5).stdout
     except (OSError, subprocess.SubprocessError):
         return
-    me = os.getpid()
+    sessions, me = set(pids), os.getpid()
     for line in out.split():
         try:
             other = int(line)
-            if other != me and os.getsid(other) == pid:
+            if other != me and os.getsid(other) in sessions:
                 os.kill(other, signal.SIGKILL)
         except (OSError, ValueError):
             pass
@@ -459,8 +460,8 @@ def kill_tree(pid):
 
 def kill_children(signum=None, frame=None):
     with CHILD_LOCK:
-        for pid in list(CHILDREN):
-            kill_tree(pid)
+        if CHILDREN:
+            kill_tree(*CHILDREN)
     if signum is not None:
         eprint("peerpanel: stopped; killed %d running seat(s)" % len(CHILDREN))
         os._exit(130)

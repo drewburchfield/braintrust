@@ -6,7 +6,9 @@
 - `plugin.json` description now matches the marketplace entry.
 - Ctrl-C and timeouts now stop everything a seat or the probe started, including commands GNU `timeout` moved into their own process group. peerpanel kills every process in the child's session.
 - The probe keeps the agy PTY helper in its private `mktemp` folder and cleans that folder up on exit. The helper no longer lives at a fixed `/tmp/bt_agy_pty.py` that another account could plant first; manual-launch docs call it from the plugin's `scripts/` folder.
-- Release tag workflow: manual runs read and tag main unless given a SHA, a missing or malformed version fails the run instead of pushing `vnull`, and the tag lands on the commit that set the version, not a later metadata edit.
+- Release tag workflow: push runs read the commit that triggered them, manual runs read main unless given a SHA, a missing version fails the run instead of pushing `vnull`, and the tag lands on the commit that set the version, not a later metadata edit.
+- Probe: the isolated Codex, Grok and OpenCode profiles are created mode 700 and refused if they are symlinks or someone else owns them. Without `$TMPDIR` they live in `~/.cache/braintrust`, not shared `/tmp`, so another account cannot plant a profile and catch the copied `auth.json`.
+- Probe: agy, Grok and OpenCode checks read the CLI's own exit status. A timed-out CLI followed by a successful parser used to look like success, so Grok and OpenCode retried timeouts and agy skipped its PTY fallback.
 
 ## 1.17.0 — 2026-11-21
 

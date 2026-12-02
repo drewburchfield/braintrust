@@ -59,10 +59,20 @@ else TO=""; fi
 rt() { if [ -n "$TO" ]; then $TO "$@"; else shift; "$@"; fi; }  # exit 124 == timed out
 
 # --- Clean-slate Codex profile (no memories, no MCP, no global AGENTS.md) ---
-_bt_tmp="${TMPDIR:-/tmp}"
+# macOS gives each user a private $TMPDIR. Without one, use a per-user cache folder:
+# fixed names in a shared /tmp let another account plant a profile and catch the copied auth.json.
+_bt_tmp="${TMPDIR:-$HOME/.cache/braintrust}"
 _bt_tmp="${_bt_tmp%/}"
+mkdir -p "$_bt_tmp"
+private_dir() {  # private_dir <dir>: create mode 700, refuse a symlink or a folder someone else owns
+  if [ -L "$1" ] || { [ -e "$1" ] && [ ! -O "$1" ]; }; then
+    echo "braintrust: refusing $1 (symlink or not owned by you); delete it and rerun the probe" >&2
+    exit 1
+  fi
+  mkdir -p "$1" && chmod 700 "$1"
+}
 bt_codex_home="${_bt_tmp}/bt-codex-home"
-mkdir -p "$bt_codex_home"
+private_dir "$bt_codex_home"
 printf '# braintrust isolated profile: no memories, no MCP, no hooks, no global AGENTS.md\n' > "$bt_codex_home/config.toml"
 [ -f "$HOME/.codex/auth.json" ] && cp "$HOME/.codex/auth.json" "$bt_codex_home/auth.json" 2>/dev/null
 
@@ -70,6 +80,7 @@ printf '# braintrust isolated profile: no memories, no MCP, no hooks, no global 
 # An empty XDG_CONFIG_HOME hides ~/.config/opencode (plugins incl. hcom.ts/herdr, MCP, skills).
 # Auth lives in ~/.local/share/opencode/auth.json and is unaffected.
 bt_opencode_config="${_bt_tmp}/bt-opencode-config"
+private_dir "$bt_opencode_config"
 mkdir -p "$bt_opencode_config/opencode"
 oc_run() { local t="$1"; shift; (cd "$_bt_tmp" && rt "$t" env XDG_CONFIG_HOME="$bt_opencode_config" \
   OPENCODE_DISABLE_PROJECT_CONFIG=1 OPENCODE_DISABLE_CLAUDE_CODE=1 OPENCODE_DISABLE_AUTOUPDATE=1 "$@"); }
@@ -77,7 +88,7 @@ oc_run() { local t="$1"; shift; (cd "$_bt_tmp" && rt "$t" env XDG_CONFIG_HOME="$
 # --- Clean-slate Grok profile (no hooks, no MCP, no plugins, no Claude/Cursor compat scanning) ---
 # ~/.grok/hooks/*.json (e.g. hcom) fire on SessionStart and hijack headless answers.
 bt_grok_home="${_bt_tmp}/bt-grok-home"
-mkdir -p "$bt_grok_home"
+private_dir "$bt_grok_home"
 [ -f "$HOME/.grok/auth.json" ] && cp "$HOME/.grok/auth.json" "$bt_grok_home/auth.json" 2>/dev/null
 cat > "$bt_grok_home/config.toml" << 'TOML'
 # braintrust isolated grok profile: no hooks, no MCP, no plugins, no compat scanning
@@ -188,8 +199,8 @@ agy_ok() {  # agy_ok <model>: one-word liveness; sets agy_needs_pty
   if ! echo "$response" | grep -qi ok; then
     args=(agy --print "Reply with the single word: ok" --dangerously-skip-permissions)
     [ -n "$model" ] && args+=(--model "$model")
-    out=$(rt 45 "${args[@]}" 2>/dev/null | head -5); rc=$?
-    response=$out
+    rt 45 "${args[@]}" > "$D/agy.raw" 2>/dev/null; rc=$?
+    response=$(head -5 "$D/agy.raw")
   fi
   if ! echo "$response" | grep -qi ok; then
     if [ "$rc" = "124" ] || [ -z "$response" ]; then
@@ -290,7 +301,8 @@ probe_grok() {
   local out rc model
   model=$(resolve_grok_model)
   for a in 1 2; do
-    out=$(rt 50 env GROK_HOME="$bt_grok_home" GROK_DISABLE_AUTOUPDATER=1 grok -p "Reply with the single word: ok" -m "$model" --output-format json --disable-web-search --no-subagents 2>/dev/null | jq -r 'select(.type!="error") | .text // empty' 2>/dev/null); rc=${PIPESTATUS[0]:-0}
+    rt 50 env GROK_HOME="$bt_grok_home" GROK_DISABLE_AUTOUPDATER=1 grok -p "Reply with the single word: ok" -m "$model" --output-format json --disable-web-search --no-subagents > "$D/grok.raw" 2>/dev/null; rc=$?
+    out=$(jq -r 'select(.type!="error") | .text // empty' "$D/grok.raw" 2>/dev/null)
     if [ -n "$out" ] && [ "$out" != "null" ]; then
       printf 'bt_grok_available=true\nbt_grok_model=%s\n' "$model" > "$D/grok.env"
       break
@@ -429,8 +441,8 @@ probe_opencode() {
   [ -n "$model" ] && cmd+=(-m "$mflag")
   cmd+=("Reply with the single word: ok")
   for a in 1 2; do
-    out=$(oc_run 60 "${cmd[@]}" 2>/dev/null | jq -rs 'map(select(.type=="text") | .part.text // .text // empty) | map(select(length>0)) | last // empty' 2>/dev/null)
-    rc=${PIPESTATUS[0]:-0}
+    oc_run 60 "${cmd[@]}" > "$D/opencode.raw" 2>/dev/null; rc=$?
+    out=$(jq -rs 'map(select(.type=="text") | .part.text // .text // empty) | map(select(length>0)) | last // empty' "$D/opencode.raw" 2>/dev/null)
     if echo "$out" | grep -qi ok; then
       if [ -z "$model" ] && command -v sqlite3 &>/dev/null && [ -f "$HOME/.local/share/opencode/opencode.db" ]; then
         model=$(sqlite3 "$HOME/.local/share/opencode/opencode.db" \
@@ -528,6 +540,5 @@ bt_probe_version=1.17.1
 bt_probe_in_claude_code=$( [ -n "${CLAUDECODE:-}${CLAUDE_CODE_ENTRYPOINT:-}" ] && echo true || echo false )
 EOF
 
-rm -rf "$D"
 echo "--- Results cached to /tmp/bt_models.env ---"
 cat /tmp/bt_models.env

@@ -27,7 +27,7 @@ peerpanel brief check .braintrust/consults/my-question
 peerpanel consult .braintrust/consults/my-question     # one line per seat as it lands
 ```
 
-`peerpanel` ships in the plugin's `bin/`, which Claude Code puts on PATH. It probes and pings the peers, runs them read-only and identity-isolated in parallel, retries once on a timeout, empty answer or dropped connection, names every other failure (`cap`, `auth`, `cli-changed`, `model`, `hijacked`, `off-task`), and writes each seat's prompt and answer plus `status.json` and `record.md`. It needs Python 3.9+ and nothing else. The name avoids `bt` and `braintrust`, which the npm `braintrust` package already installs.
+`peerpanel` ships in the plugin's `bin/`, and the skill calls that copy by full path so it always matches the skill. For your terminal or for hosts other than Claude Code, install the same release from the tap: `brew install drewburchfield/tap/peerpanel`. A scheduled workflow in the tap follows each new braintrust release tag. It probes and pings the peers, runs them read-only and identity-isolated in parallel, retries once on a timeout, empty answer or dropped connection, names every other failure (`cap`, `auth`, `cli-changed`, `model`, `hijacked`, `off-task`), and writes each seat's prompt and answer plus `status.json` and `record.md`. It needs Python 3.9+ and jq. The name avoids `bt` and `braintrust`, which the npm `braintrust` package already installs.
 
 The brief has a fixed shape so the host model cannot quietly narrow what peers see: the user's request verbatim, source paths the peers open themselves, host claims labeled unverified, and the host's own view held back unless asked for.
 

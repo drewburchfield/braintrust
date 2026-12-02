@@ -20,12 +20,17 @@ _spec = importlib.util.spec_from_loader("peerpanel", _loader)
 pp = importlib.util.module_from_spec(_spec)
 _loader.exec_module(pp)
 
+# A private folder per run: fixed /tmp names are exactly what the probe refuses to trust.
+FIXTURE = tempfile.mkdtemp(prefix="peerpanel-test-")
+CODEX_HOME = os.path.join(FIXTURE, "codex")
+OC_CONFIG = os.path.join(FIXTURE, "oc")
+
 ENV = {
     "bt_agy_model": "gemini-4-neon-high", "bt_agy_fast_model": "gemini-3.8-flash-high",
-    "bt_codex_model": "gpt-6.2-astra", "bt_codex_home": "/tmp/x-codex",
+    "bt_codex_model": "gpt-6.2-astra", "bt_codex_home": CODEX_HOME,
     "bt_cursor_model": "grok-4.7-high", "bt_xai_via": "cursor",
     "bt_opencode_model": "zai-coding-plan/glm-5.3", "bt_opencode_variant": "max",
-    "bt_opencode_config": "/tmp/x-oc", "bt_claude_model": "claude-opus-5-5[1m]",
+    "bt_opencode_config": OC_CONFIG, "bt_claude_model": "claude-opus-5-5[1m]",
 }
 
 
@@ -145,9 +150,9 @@ class Commands(unittest.TestCase):
         self.assertIn("Bash", self.flag(a, "--disallowedTools"))
 
     def test_identity_isolation(self):
-        self.assertEqual(pp.build_cmd("codex", "Q", ENV, "/r")[1]["CODEX_HOME"], "/tmp/x-codex")
+        self.assertEqual(pp.build_cmd("codex", "Q", ENV, "/r")[1]["CODEX_HOME"], CODEX_HOME)
         oc = pp.build_cmd("opencode", "Q", ENV, "/r")[1]
-        self.assertEqual(oc["XDG_CONFIG_HOME"], "/tmp/x-oc")
+        self.assertEqual(oc["XDG_CONFIG_HOME"], OC_CONFIG)
         self.assertEqual(oc["OPENCODE_DISABLE_PROJECT_CONFIG"], "1")
         self.assertIn("--safe-mode", pp.build_cmd("claude", "Q", ENV, "/r")[0])
 

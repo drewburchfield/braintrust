@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.17.2 — 2026-12-02
+
+- **peerpanel in the Homebrew tap.** `brew install drewburchfield/tap/peerpanel` installs the same release for your terminal and for hosts other than Claude Code. The formula keeps the plugin layout (`bin/`, `scripts/`, `grounding-protocol.md`) under `libexec`. A scheduled workflow in the tap points the formula at each new `v<version>` tag here.
+- **The skill pins the plugin copy.** Claude Code appends plugin `bin/` folders after `/opt/homebrew/bin` on PATH (checked on 2.1.334), so a bare `peerpanel` would run an older brew copy. The skill now calls `"${CLAUDE_PLUGIN_ROOT}/bin/peerpanel"`, which Claude Code fills in before the model reads it. Other hosts use the brew copy and check `peerpanel --version`.
+- `peerpanel --version` prints the folder it runs from.
+- The probe writes `/tmp/bt_models.env` by renaming a finished file into place, so a symlink planted at that shared path cannot redirect the write.
+- Every command line in the skill uses the full plugin path, including `probe --force` in the results table.
+
 ## 1.17.1 — 2026-12-02
 
 - Skill: cross-model diff audit. To audit a Claude-authored diff for silent scope or requirement changes, unrequested policy filters, arbitrary defensive caps, or premature test ceremony, list the diff path in `sources.txt` so non-Claude peers inspect it on their own.

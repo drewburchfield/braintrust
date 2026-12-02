@@ -1,14 +1,16 @@
 ---
 name: braintrust
 description: Orchestrate other AI CLIs (Antigravity/agy, Codex, Cursor CLI or Grok for xAI, OpenCode, Claude Code) for second opinions, research, codebase analysis, design review, security audits, and parallel research. No Gemini CLI.
-version: 1.17.1
+version: 1.17.2
 ---
 
 # Braintrust
 
 Consult peer AI CLIs in parallel for second opinions through one command, `peerpanel`. **No Gemini CLI.**
 
-`peerpanel` lives in the plugin's `bin/`, which Claude Code puts on the Bash tool's PATH. From other hosts, call it by path (`${CLAUDE_PLUGIN_ROOT}/bin/peerpanel`) and pass `--host codex|agy|xai|opencode` so your own seat is left out. It needs Python 3.9+ and jq.
+Run it as `"${CLAUDE_PLUGIN_ROOT}/bin/peerpanel"`, exactly as the commands below show. Inside Claude Code that path is filled in before you read this, and it pins the copy that shipped with this skill. A bare `peerpanel` can resolve to an older Homebrew copy, because Claude Code puts plugin `bin/` folders last on PATH.
+
+On other hosts (Codex, agy, OpenCode, Cursor) the path stays unfilled. There, use the Homebrew copy (`brew install drewburchfield/tap/peerpanel`), call it as `peerpanel`, pass `--host codex|agy|xai|opencode` so your own seat is left out, and check that `peerpanel --version` starts with `1.17`. It needs Python 3.9+ and jq.
 
 **Deep docs (on demand):** `references/cli-contracts.md` · `references/failure-modes.md` · `references/capability-packaging.md` · `references/manual-launch.md` (raw CLI lines, fallback only) · `references/self-improvement.md`
 
@@ -27,10 +29,10 @@ Peers run identity-isolated (clean Codex and Grok homes, empty OpenCode config, 
 ## The flow
 
 ```bash
-peerpanel brief new .braintrust/consults/<slug>     # scaffold the brief
+"${CLAUDE_PLUGIN_ROOT}/bin/peerpanel" brief new .braintrust/consults/<slug>     # scaffold the brief
 # fill the files (below), then:
-peerpanel brief check .braintrust/consults/<slug>   # fix every ERROR, read every WARN
-peerpanel consult .braintrust/consults/<slug>       # run_in_background: true
+"${CLAUDE_PLUGIN_ROOT}/bin/peerpanel" brief check .braintrust/consults/<slug>   # fix every ERROR, read every WARN
+"${CLAUDE_PLUGIN_ROOT}/bin/peerpanel" consult .braintrust/consults/<slug>       # run_in_background: true
 ```
 
 `consult` probes (cached 4h), pings each peer with a one-line sum, skips any that fail the ping, runs the rest in parallel with one retry on timeout, empty output or a dropped connection, and prints one line per seat as it lands. It writes `runs/<timestamp>/` inside the brief: `<seat>.md` answers, `prompt-<seat>.md` (exactly what each seat saw), raw stdout/stderr, `status.json` and `record.md`.

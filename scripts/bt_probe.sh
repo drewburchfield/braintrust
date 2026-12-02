@@ -539,7 +539,7 @@ bt_opencode_config=${bt_opencode_config:-${TMPDIR:-/tmp}/bt-opencode-config}
 bt_claude_cli_available=${bt_claude_cli_available:-false}
 bt_claude_model="${bt_claude_model:-claude-opus-5-5[1m]}"
 bt_probe_ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-bt_probe_version=1.17.1
+bt_probe_version=1.17.2
 bt_probe_in_claude_code=$( [ -n "${CLAUDECODE:-}${CLAUDE_CODE_ENTRYPOINT:-}" ] && echo true || echo false )
 EOF
 

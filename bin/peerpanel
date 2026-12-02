@@ -33,7 +33,7 @@ import threading
 import time
 from pathlib import Path
 
-VERSION = "1.17.1"
+VERSION = "1.17.2"
 ROOT = Path(os.path.realpath(__file__)).parent.parent  # plugin root
 PROBE = ROOT / "scripts" / "bt_probe.sh"
 PTY = ROOT / "scripts" / "bt_agy_pty.py"
@@ -1062,7 +1062,7 @@ def cmd_probe(args):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="peerpanel", description=__doc__.split("\n\n")[0])
-    ap.add_argument("--version", action="version", version="peerpanel " + VERSION)
+    ap.add_argument("--version", action="version", version="peerpanel %s (%s)" % (VERSION, ROOT))
     sub = ap.add_subparsers(dest="cmd")
 
     p = sub.add_parser("probe", help="resolve available peers and models")

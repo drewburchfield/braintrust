@@ -542,8 +542,10 @@ bt_probe_ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 bt_probe_version=1.17.2
 bt_probe_in_claude_code=$( [ -n "${CLAUDECODE:-}${CLAUDE_CODE_ENTRYPOINT:-}" ] && echo true || echo false )
 EOF
-# Rename into place: a plain write to the shared /tmp path would follow a symlink someone planted there.
-mv -f "$D/models.env" /tmp/bt_models.env || { echo "bt_probe: cannot write /tmp/bt_models.env" >&2; exit 1; }
+# Rename into place with rename(2): a plain write would follow a symlink planted at the shared /tmp path,
+# and mv would move the file into a directory a symlink points at. rename replaces the link itself.
+python3 -c 'import os, sys; os.replace(sys.argv[1], sys.argv[2])' "$D/models.env" /tmp/bt_models.env \
+  || { echo "bt_probe: cannot write /tmp/bt_models.env; if someone else owns it, delete it and rerun" >&2; exit 1; }
 
 echo "--- Results cached to /tmp/bt_models.env ---"
 cat /tmp/bt_models.env

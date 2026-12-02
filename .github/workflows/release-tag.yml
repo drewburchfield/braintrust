@@ -1,6 +1,6 @@
 name: Release tag
 
-# Tags the release commit (last change to .claude-plugin/plugin.json) as v<version>,
+# Tags the release commit (the commit that set the current plugin.json version) as v<version>,
 # so the marketplace pin resolves without a manual tag push.
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: Commit to tag (defaults to the head of main)
+        description: Commit to read and tag (defaults to the head of main, whatever branch the run starts from)
         required: false
 
 permissions:
@@ -20,17 +20,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.sha || github.sha }}
+          ref: ${{ inputs.sha || 'refs/heads/main' }}
           fetch-depth: 0
       - name: Create v<version> if missing
         run: |
-          version="$(jq -r .version .claude-plugin/plugin.json)"
+          version="$(jq -r '.version // empty' .claude-plugin/plugin.json)"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "plugin.json has no X.Y.Z version (got '${version}'); not tagging" >&2
+            exit 1
+          fi
           tag="v${version}"
-          # The release commit is the last one that touched plugin.json.
-          sha="$(git log -1 --format=%H -- .claude-plugin/plugin.json)"
           if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null; then
             echo "${tag} already exists; nothing to do"
             exit 0
+          fi
+          # The release commit is the oldest commit in the newest unbroken run of plugin.json
+          # changes that carry this version, so a later description edit does not take the tag.
+          sha=""
+          for c in $(git log --first-parent --format=%H -- .claude-plugin/plugin.json); do
+            v="$(git show "${c}:.claude-plugin/plugin.json" | jq -r '.version // empty')"
+            [ "$v" = "$version" ] || break
+            sha="$c"
+          done
+          if [ -z "$sha" ]; then
+            echo "no commit sets plugin.json to ${version}; not tagging" >&2
+            exit 1
           fi
           git tag "${tag}" "${sha}"
           git push origin "refs/tags/${tag}"

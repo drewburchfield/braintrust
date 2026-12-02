@@ -50,6 +50,7 @@
 set -u
 echo "--- Braintrust Model Probe (parallel) ---"
 D=$(mktemp -d "${TMPDIR:-/tmp}/bt_probe.XXXXXX")
+trap 'rm -rf "$D"' EXIT
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if command -v timeout &>/dev/null; then TO="timeout"
@@ -99,12 +100,15 @@ agents = false
 TOML
 
 # --- agy PTY wrapper (fallback for non-TTY flush bugs) ---
+# Lives in the private probe folder ($D, from mktemp), never at a fixed /tmp path
+# another account could plant first.
 PTY_SRC="$SCRIPT_DIR/bt_agy_pty.py"
+PTY_BIN="$D/bt_agy_pty.py"
 if [ -f "$PTY_SRC" ]; then
-  cp "$PTY_SRC" /tmp/bt_agy_pty.py
+  cp "$PTY_SRC" "$PTY_BIN"
 else
   # Inline minimal fallback if script missing from install
-  cat > /tmp/bt_agy_pty.py << 'PY'
+  cat > "$PTY_BIN" << 'PY'
 #!/usr/bin/env python3
 import os, pty, select, subprocess, sys, time, re, struct, fcntl, termios
 if len(sys.argv) < 3:
@@ -189,7 +193,7 @@ agy_ok() {  # agy_ok <model>: one-word liveness; sets agy_needs_pty
   fi
   if ! echo "$response" | grep -qi ok; then
     if [ "$rc" = "124" ] || [ -z "$response" ]; then
-      out=$(python3 /tmp/bt_agy_pty.py 60 "${args[@]}" 2>/dev/null | head -5)
+      out=$(python3 "$PTY_BIN" 60 "${args[@]}" 2>/dev/null | head -5)
       agy_needs_pty=true
       response=$out
     fi

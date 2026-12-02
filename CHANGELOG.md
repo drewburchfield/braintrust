@@ -4,6 +4,9 @@
 
 - Skill: cross-model diff audit. To audit a Claude-authored diff for silent scope or requirement changes, unrequested policy filters, arbitrary defensive caps, or premature test ceremony, list the diff path in `sources.txt` so non-Claude peers inspect it on their own.
 - `plugin.json` description now matches the marketplace entry.
+- Ctrl-C and timeouts now stop everything a seat or the probe started, including commands GNU `timeout` moved into their own process group. peerpanel kills every process in the child's session.
+- The probe keeps the agy PTY helper in its private `mktemp` folder and cleans that folder up on exit. The helper no longer lives at a fixed `/tmp/bt_agy_pty.py` that another account could plant first; manual-launch docs call it from the plugin's `scripts/` folder.
+- Release tag workflow: manual runs read and tag main unless given a SHA, a missing or malformed version fails the run instead of pushing `vnull`, and the tag lands on the commit that set the version, not a later metadata edit.
 
 ## 1.17.0 — 2026-11-21
 

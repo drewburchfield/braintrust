@@ -83,4 +83,5 @@ Then synthesize in `record.md`:
 
 - One `consult` per round. Do not hand-write launcher scripts; if `peerpanel` misbehaves, fix or report it, and use `references/manual-launch.md` only as a last resort.
 - Run `consult` in the background so one slow seat never blocks the conversation.
+- **Cross-model diff audit:** when auditing a Claude-authored diff for silent scope/requirement changes, unrequested policy/moral filters, arbitrary defensive caps, or premature test ceremony, pass the diff path in `sources.txt` so non-Claude peers (`agy`/Neon, `codex`) inspect it independently.
 - Re-verify contracts after CLI upgrades: `python3 -m unittest evals/test_peerpanel.py` (offline), then `bash evals/run_eval.sh matrix all agy,codex,cursor,grok,opencode` (live).

@@ -515,7 +515,7 @@ elif [ "${bt_grok_available:-false}" = "true" ]; then bt_xai_via=grok
 else bt_xai_via=; fi
 echo "xAI slot: ${bt_xai_via:-unavailable}"
 
-cat > /tmp/bt_models.env << EOF
+cat > "$D/models.env" << EOF
 bt_agy_available=${bt_agy_available:-false}
 bt_agy_needs_pty=${bt_agy_needs_pty:-false}
 bt_agy_pty=${PTY_BIN}
@@ -542,6 +542,8 @@ bt_probe_ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 bt_probe_version=1.17.2
 bt_probe_in_claude_code=$( [ -n "${CLAUDECODE:-}${CLAUDE_CODE_ENTRYPOINT:-}" ] && echo true || echo false )
 EOF
+# Rename into place: a plain write to the shared /tmp path would follow a symlink someone planted there.
+mv -f "$D/models.env" /tmp/bt_models.env || { echo "bt_probe: cannot write /tmp/bt_models.env" >&2; exit 1; }
 
 echo "--- Results cached to /tmp/bt_models.env ---"
 cat /tmp/bt_models.env

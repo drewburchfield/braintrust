@@ -39,7 +39,7 @@ Peers run identity-isolated (clean Codex and Grok homes, empty OpenCode config, 
 
 **Claude seat inside Claude Code.** `consult` writes `prompt-claude.md` and prints the line to hand it. Launch the Task tool with `subagent_type: "braintrust:peer"` in the background with that line. If the agent is missing, use `general-purpose` and say so in the record.
 
-Ctrl-C stops the consult and kills every running seat. Other commands: `peerpanel probe [--force]`, `peerpanel ping`, `peerpanel prompt <brief> --peer codex` (preview), `peerpanel status <run>`.
+Ctrl-C stops the consult and kills every running seat. Other commands (same full path): `probe [--force]`, `ping`, `prompt <brief> --peer codex` (preview), `status <run>`.
 
 ## The brief (fixed shape)
 
@@ -70,7 +70,7 @@ Rules:
 | `timeout` / `empty` / `connection` | retried once, still failed | note the gap |
 | `cap` | plan or usage limit | note the reset time if shown |
 | `auth` | signed out | tell the user which login to run |
-| `cli-changed` / `model` | flags or model ids drifted | run `peerpanel probe --force`; then `references/cli-contracts.md` |
+| `cli-changed` / `model` | flags or model ids drifted | run `"${CLAUDE_PLUGIN_ROOT}/bin/peerpanel" probe --force`; then `references/cli-contracts.md` |
 | `hijacked` / `off-task` | ambient hooks or a refusal took over | discard the answer |
 | `skipped` | failed the preflight ping | the reason column says why |
 | `unavailable` / `missing` | not installed or not signed in | skip the seat |

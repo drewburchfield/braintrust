@@ -471,6 +471,13 @@ def kill_tree(*pids):
 def kill_children(signum=None, frame=None):
     with CHILD_LOCK:
         if CHILDREN:
+            # SIGTERM first so a running probe's EXIT trap can remove its temp folder, then sweep.
+            for pid in CHILDREN:
+                try:
+                    os.killpg(pid, signal.SIGTERM)
+                except OSError:
+                    pass
+            time.sleep(1)
             kill_tree(*CHILDREN)
     if signum is not None:
         eprint("peerpanel: stopped; killed %d running seat(s)" % len(CHILDREN))

@@ -33,7 +33,7 @@ import threading
 import time
 from pathlib import Path
 
-VERSION = "1.17.0"
+VERSION = "1.17.1"
 ROOT = Path(os.path.realpath(__file__)).parent.parent  # plugin root
 PROBE = ROOT / "scripts" / "bt_probe.sh"
 PTY = ROOT / "scripts" / "bt_agy_pty.py"
@@ -160,6 +160,7 @@ def run_probe(quiet=False, limit=300):
         return load_env()
     if not quiet:
         eprint("peerpanel: probing peers (about a minute)...")
+    p = None
     try:
         p = subprocess.Popen(["bash", str(PROBE)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, text=True, env=probe_path_env(), start_new_session=True)
@@ -167,15 +168,29 @@ def run_probe(quiet=False, limit=300):
             CHILDREN.add(p.pid)
         out, _ = p.communicate(timeout=limit)
         lines = out.splitlines()
+        if p.returncode != 0:
+            tail = [l for l in lines if l.startswith("braintrust:")] or lines[-5:]
+            raise SystemExit("peerpanel: the probe failed (exit %s):\n  %s" % (p.returncode, "\n  ".join(tail)))
     except subprocess.TimeoutExpired:
+        # SIGTERM first so the probe's EXIT trap can clean its temp folder, then sweep the session.
         try:
-            os.killpg(p.pid, signal.SIGKILL)
-        except OSError:
+            os.killpg(p.pid, signal.SIGTERM)
+            p.wait(timeout=2)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        kill_tree(p.pid)
+        try:
+            p.wait(timeout=15)
+        except subprocess.TimeoutExpired:
             pass
         STATE.mkdir(parents=True, exist_ok=True)
         (STATE / "probe-timeout").write_text(now().strftime("%Y-%m-%dT%H:%M:%SZ"))
         eprint("peerpanel: probe still running after %ss; stopped it and using the last cache" % limit)
         lines = []
+    finally:
+        if p is not None:
+            with CHILD_LOCK:
+                CHILDREN.discard(p.pid)
     if not quiet:
         for line in lines:
             if line.startswith(("Antigravity", "Codex", "Cursor", "Grok", "OpenCode", "Claude", "xAI")):
@@ -425,19 +440,69 @@ def short_reason(err, stderr):
 
 
 CHILDREN = set()
-CHILD_LOCK = threading.Lock()
+CHILD_LOCK = threading.RLock()  # reentrant: the SIGINT handler may run while the main thread holds it
+
+
+def kill_tree(*pids):
+    """Kill children started with start_new_session, plus anything else in their sessions.
+    GNU timeout moves its command into a new process group inside the same session, so
+    killing the process group alone can leave those commands running."""
+    for pid in pids:
+        try:
+            os.killpg(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    # macOS pgrep has no -s, so list processes once and match their session id.
+    try:
+        out = subprocess.run(["ps", "-A", "-o", "pid="], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError) as e:
+        eprint("peerpanel: could not list processes (%s); helpers a seat started may still be running" % e)
+        return
+    sessions, me = set(pids), os.getpid()
+    for line in out.split():
+        try:
+            other = int(line)
+            if other != me and os.getsid(other) in sessions:
+                os.kill(other, signal.SIGKILL)
+        except (OSError, ValueError):
+            pass
 
 
 def kill_children(signum=None, frame=None):
     with CHILD_LOCK:
-        for pid in list(CHILDREN):
-            try:
-                os.killpg(pid, signal.SIGKILL)
-            except OSError:
-                pass
+        if CHILDREN:
+            # SIGTERM first so a running probe's EXIT trap can remove its temp folder, then sweep.
+            for pid in CHILDREN:
+                try:
+                    os.killpg(pid, signal.SIGTERM)
+                except OSError:
+                    pass
+            time.sleep(1)
+            kill_tree(*CHILDREN)
     if signum is not None:
         eprint("peerpanel: stopped; killed %d running seat(s)" % len(CHILDREN))
         os._exit(130)
+
+
+def wait_unreaped(p, timeout):
+    """Wait for the child to exit without reaping it. Its pid, and so its session id, stays
+    reserved until kill_tree has swept the session; a reaped pid could be reused by a new session."""
+    if not hasattr(os, "waitid"):  # macOS system Python 3.9 has no waitid; fall back to a reaping wait
+        try:
+            p.wait(timeout=timeout)
+            return True
+        except subprocess.TimeoutExpired:
+            return False
+    end = time.time() + timeout
+    while True:
+        try:
+            if os.waitid(os.P_PID, p.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG) is not None:
+                return True
+        except ChildProcessError:
+            return True
+        if time.time() >= end:
+            return False
+        time.sleep(0.1)
 
 
 def run_once(peer, prompt, env, root, timeout, outdir=None, tag="", model_override=None, nonce=None):
@@ -458,16 +523,10 @@ def run_once(peer, prompt, env, root, timeout, outdir=None, tag="", model_overri
         return {"status": "error", "reason": str(e), "model": model, "seconds": 0}
     with CHILD_LOCK:
         CHILDREN.add(p.pid)
-    try:
-        p.wait(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        timed_out = True
+    timed_out = not wait_unreaped(p, timeout)
     # Files, not pipes: the seat is done when the CLI exits, even if a helper it spawned lingers.
-    # Then clear the whole process group (MCP servers, a standalone OpenCode server).
-    try:
-        os.killpg(p.pid, signal.SIGKILL)
-    except OSError:
-        pass
+    # Then clear the whole session (MCP servers, a standalone OpenCode server).
+    kill_tree(p.pid)
     try:
         p.wait(timeout=15)
     except subprocess.TimeoutExpired:

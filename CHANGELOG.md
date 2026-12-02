@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.17.1 — 2026-12-02
+
+- Skill: cross-model diff audit. To audit a Claude-authored diff for silent scope or requirement changes, unrequested policy filters, arbitrary defensive caps, or premature test ceremony, list the diff path in `sources.txt` so non-Claude peers inspect it on their own.
+- `plugin.json` description now matches the marketplace entry.
+- Ctrl-C and timeouts now stop everything a seat or the probe started, including commands GNU `timeout` moved into their own process group. peerpanel kills every process in the child's session.
+- The agy PTY helper lives in a private per-user `bt-tools` folder instead of a fixed `/tmp/bt_agy_pty.py` another account could plant first. The probe records its path as `bt_agy_pty` in the models cache, which the manual-launch docs use. The probe's own temp folder is cleaned up on exit, including when peerpanel stops a probe that ran too long or the user presses Ctrl-C.
+- peerpanel stops with the probe's own error when the probe fails, instead of quietly reusing an old cache, and says so when it cannot list processes to clean up.
+- Release tag workflow: push runs read the commit that triggered them, manual runs read main unless given a SHA, a missing or non-semver version fails the run instead of pushing `vnull`, and the tag lands on the commit that set the version, not a later metadata edit.
+- Probe: the isolated Codex, Grok and OpenCode profiles are created mode 700 and refused if they are symlinks or someone else owns them. Without `$TMPDIR` they live in `~/.cache/braintrust`, not shared `/tmp`, so another account cannot plant a profile and catch the copied `auth.json`.
+- Probe: agy, Grok and OpenCode checks read the CLI's own exit status. A timed-out CLI followed by a successful parser used to look like success, so Grok and OpenCode retried timeouts and agy skipped its PTY fallback.
+
 ## 1.17.0 — 2026-11-21
 
 `peerpanel`: one command for the whole consult. Built from a review of 23 real braintrust consults (Aug 20 to Nov 16, 2026). About 85% of launched seats eventually answered, but most failures arrived as an empty file with exit 0, hosts hand-wrote launchers that CC Safety Net and the auto-mode classifier blocked, and in three consults the host's own errors reached every peer through its brief.

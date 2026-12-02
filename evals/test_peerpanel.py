@@ -6,6 +6,8 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -241,6 +243,26 @@ class Process(unittest.TestCase):
         r = pp.run_once("xai", "Q", ENV, self.root, 20)
         self.assertEqual(r["status"], "ok")
         self.assertLess(time.time() - t0, 10)
+
+    def test_kill_tree_reaches_a_grandchild_in_its_own_process_group(self):
+        # GNU timeout does this: same session, new process group, so killpg alone misses it
+        code = ("import os, subprocess, sys, time; "
+                "g = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], preexec_fn=os.setpgrp); "
+                "print(g.pid, flush=True); time.sleep(60)")
+        p = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True,
+                             start_new_session=True)
+        grandchild = int(p.stdout.readline())
+        pp.kill_tree(p.pid)
+        p.wait(timeout=10)
+        for _ in range(50):
+            stat = subprocess.run(["ps", "-o", "stat=", "-p", str(grandchild)],
+                                  capture_output=True, text=True).stdout.strip()
+            if not stat or stat.startswith("Z"):
+                break
+            time.sleep(0.1)
+        else:
+            os.kill(grandchild, signal.SIGKILL)
+            self.fail("grandchild %d survived kill_tree" % grandchild)
 
     def test_timeout_is_enforced(self):
         self.child("import time; time.sleep(30)")

@@ -30,7 +30,7 @@ AGY_ARGS=(--print "$QUERY" --dangerously-skip-permissions --output-format json -
 timeout 120 agy "${AGY_ARGS[@]}" 2>/tmp/bt_agy.err \
   | jq -r 'if .status=="SUCCESS" then .response else "AGY_FAILED: "+(.error // .status // "empty") end'
 # if empty/timeout:
-# python3 /tmp/bt_agy_pty.py 120 agy --print "$QUERY" --dangerously-skip-permissions --mode plan ${bt_agy_model:+--model "$bt_agy_model"}
+# python3 "$bt_agy_pty" 120 agy --print "$QUERY" --dangerously-skip-permissions --mode plan ${bt_agy_model:+--model "$bt_agy_model"}
 # NEVER fall back to gemini CLI; skip Google slot and note the gap
 ```
 

@@ -33,7 +33,7 @@ import threading
 import time
 from pathlib import Path
 
-VERSION = "1.17.0"
+VERSION = "1.17.1"
 ROOT = Path(os.path.realpath(__file__)).parent.parent  # plugin root
 PROBE = ROOT / "scripts" / "bt_probe.sh"
 PTY = ROOT / "scripts" / "bt_agy_pty.py"

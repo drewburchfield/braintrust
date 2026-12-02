@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.1 — 2026-12-02
+
+- Skill: cross-model diff audit. To audit a Claude-authored diff for silent scope or requirement changes, unrequested policy filters, arbitrary defensive caps, or premature test ceremony, list the diff path in `sources.txt` so non-Claude peers inspect it on their own.
+- `plugin.json` description now matches the marketplace entry.
+
 ## 1.17.0 — 2026-11-21
 
 `peerpanel`: one command for the whole consult. Built from a review of 23 real braintrust consults (Aug 20 to Nov 16, 2026). About 85% of launched seats eventually answered, but most failures arrived as an empty file with exit 0, hosts hand-wrote launchers that CC Safety Net and the auto-mode classifier blocked, and in three consults the host's own errors reached every peer through its brief.

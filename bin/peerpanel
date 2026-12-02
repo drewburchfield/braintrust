@@ -480,6 +480,12 @@ def kill_children(signum=None, frame=None):
 def wait_unreaped(p, timeout):
     """Wait for the child to exit without reaping it. Its pid, and so its session id, stays
     reserved until kill_tree has swept the session; a reaped pid could be reused by a new session."""
+    if not hasattr(os, "waitid"):  # macOS system Python 3.9 has no waitid; fall back to a reaping wait
+        try:
+            p.wait(timeout=timeout)
+            return True
+        except subprocess.TimeoutExpired:
+            return False
     end = time.time() + timeout
     while True:
         try:

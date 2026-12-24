@@ -1,7 +1,7 @@
 ---
 name: braintrust
 description: Orchestrate other AI CLIs (Antigravity/agy, Codex, Cursor CLI or Grok for xAI, OpenCode, Claude Code) for second opinions, research, codebase analysis, design review, security audits, and parallel research. No Gemini CLI.
-version: 1.17.2
+version: 1.17.3
 ---
 
 # Braintrust
@@ -18,9 +18,9 @@ On other hosts (Codex, agy, OpenCode, Cursor) the path stays unfilled. There, us
 
 | Seat | CLI | Model |
 |------|-----|-------|
-| Anthropic | Claude | `braintrust:peer` agent inside Claude Code; `claude -p --safe-mode` elsewhere (Opus 5.5 1M) |
-| Google | agy only | strongest `gemini-*-high` from the probe (`gemini-4-neon-high`); fast fallback `gemini-3.8-flash-high` |
-| OpenAI | Codex | `gpt-6.2-astra`; fallback `gpt-6.2-sol` |
+| Anthropic | Claude | `braintrust:peer` agent inside Claude Code; `claude -p --safe-mode` elsewhere (Opus 5.5 1M, held on purpose; Opus 5.6 exists) |
+| Google | agy only | strongest `gemini-*-high` from the probe (`gemini-4-neon-high`); fast fallback `gemini-helium-high` |
+| OpenAI | Codex | `gpt-6.3-astra`; fallback `gpt-6.2-sol` |
 | xAI | Cursor CLI, else Grok CLI | newest `grok-X.Y-high` Cursor lists (`grok-4.7-high`) |
 | Multi | OpenCode | your configured model (`zai-coding-plan/glm-5.3#max`) |
 

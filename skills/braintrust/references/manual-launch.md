@@ -34,11 +34,11 @@ timeout 120 agy "${AGY_ARGS[@]}" 2>/tmp/bt_agy.err \
 # NEVER fall back to gemini CLI; skip Google slot and note the gap
 ```
 
-Default pin: the strongest `gemini-*-high` slug from `agy models`, newest generation first, then family rank Neon > Carbon > Argon > Hydrogen (**`gemini-4-neon-high`**, Gemini 4 Neon, as of 2026-11-21). `bt_agy_fast_model` (`gemini-3.8-flash-high`) is the fallback and the quick option; Neon High takes ~1.5x longer. Empty `bt_agy_model` means account-tier.
+Default pin: the strongest `gemini-*-high` slug from `agy models`, newest generation first, then family rank Neon > Carbon > Argon > Hydrogen (**`gemini-4-neon-high`**, Gemini 4 Neon, as of 2026-12-24). `bt_agy_fast_model` (`gemini-helium-high`, else the newest Flash High) is the fallback and the quick option. Empty `bt_agy_model` means account-tier.
 
-### Codex (GPT-6.2 Astra primary; identity isolated; workspace optional)
+### Codex (GPT-6.3 Astra primary; identity isolated; workspace optional)
 
-Primary model: **`gpt-6.2-astra`** (OpenAI GPT-6.2 Astra, frontier). Fallback `gpt-6.2-sol` (latest workhorse), then product default. Verified on Codex CLI 0.170.0 (`npm i -g @openai/codex@latest`). Because consults use `--ignore-user-config`, always pass **`-m`** explicitly.
+Primary model: **`gpt-6.3-astra`** (OpenAI GPT-6.3 Astra, frontier). Fallback `gpt-6.2-sol` (fast workhorse), then product default. Verified on Codex CLI 0.179.0 (`npm i -g @openai/codex@latest`). Because consults use `--ignore-user-config`, always pass **`-m`** explicitly.
 
 ```bash
 source /tmp/bt_models.env 2>/dev/null
@@ -48,7 +48,7 @@ if [ -n "${bt_codex_model+x}" ] && [ -z "${bt_codex_model}" ]; then
 elif [ -n "${bt_codex_model:-}" ]; then
   CODEX_MODEL_ARGS=(-m "$bt_codex_model")
 else
-  CODEX_MODEL_ARGS=(-m "gpt-6.2-astra")
+  CODEX_MODEL_ARGS=(-m "gpt-6.3-astra")
 fi
 CODEX_HOME="${bt_codex_home:-${TMPDIR:-/tmp}/bt-codex-home}" \
   timeout 150 codex exec --ephemeral --ignore-user-config --ignore-rules -s read-only --json --skip-git-repo-check \

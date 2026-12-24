@@ -6,8 +6,8 @@ Consult peer AI CLIs in parallel for second opinions. **No Gemini CLI.**
 | Slot | CLI | Default |
 |------|-----|---------|
 | Anthropic | Claude | `braintrust:peer` agent (Task tool) inside Claude Code; else `claude -p --model 'claude-opus-5-5[1m]' --safe-mode --settings '{"disableAllHooks":true}' --output-format json` |
-| Google | **agy only** | strongest `gemini-*-high` from probe (`gemini-4-neon-high`; fast `gemini-3.8-flash-high`); `agy --print` + `--output-format json` + `--dangerously-skip-permissions` (PTY wrapper if bare hangs) |
-| OpenAI | Codex | **gpt-6.2-astra** (GPT-6.2 Astra; fallback gpt-6.2-sol); isolated clean profile; CLI 0.170.0 |
+| Google | **agy only** | strongest `gemini-*-high` from probe (`gemini-4-neon-high`; fast `gemini-helium-high`); `agy --print` + `--output-format json` + `--dangerously-skip-permissions` (PTY wrapper if bare hangs) |
+| OpenAI | Codex | **gpt-6.3-astra** (GPT-6.3 Astra; fallback gpt-6.2-sol); isolated clean profile; CLI 0.179.0 |
 | xAI | Cursor CLI, else Grok CLI (`bt_xai_via`) | Cursor: `grok-4.7-high`, `--mode ask`; Grok CLI: `grok-4.7`, isolated `GROK_HOME` |
 | Multi | OpenCode | User default model from probe (expected `zai-coding-plan/glm-5.3`); `-m <model>#max` when id contains `glm-5.3`; empty `XDG_CONFIG_HOME` + `--standalone` |
 
@@ -35,16 +35,16 @@ timeout 120 agy --print "$QUERY" --dangerously-skip-permissions --output-format 
 # NEVER fall back to gemini CLI
 ```
 
-**Codex (GPT-6.2 Astra primary; identity isolated; workspace optional):**
+**Codex (GPT-6.3 Astra primary; identity isolated; workspace optional):**
 ```bash
 CODEX_HOME="${bt_codex_home:-${TMPDIR:-/tmp}/bt-codex-home}" \
   timeout 150 codex exec --ephemeral --ignore-user-config --ignore-rules -s read-only --json --skip-git-repo-check \
-  -m "${bt_codex_model:-gpt-6.2-astra}" \
+  -m "${bt_codex_model:-gpt-6.3-astra}" \
   -C "${TMPDIR:-/tmp}" "$QUERY" < /dev/null 2>/tmp/bt_codex.err > /tmp/codex.json
 jq -rs '(map(select(.type=="error" or .type=="turn.failed")) | last) as $e
   | if $e then "CODEX_FAILED: "+($e.error.message // $e.message) else (map(select(.item.type? == "agent_message")) | last | .item.text) end' /tmp/codex.json
 ```
-Primary model id: **`gpt-6.2-astra`**. Verified on Codex CLI 0.170.0. Always pass `-m` with `--ignore-user-config`. A usage-limit error is a plan cap: skip the slot. For repo walk: same isolation + Astra pin, set `-C` to the repo. Always close stdin.
+Primary model id: **`gpt-6.3-astra`**. Verified on Codex CLI 0.179.0. Always pass `-m` with `--ignore-user-config`. A usage-limit error is a plan cap: skip the slot. For repo walk: same isolation + Astra pin, set `-C` to the repo. Always close stdin.
 
 **xAI via Cursor CLI (`bt_xai_via=cursor`):**
 ```bash

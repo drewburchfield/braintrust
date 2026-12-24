@@ -33,7 +33,7 @@ import threading
 import time
 from pathlib import Path
 
-VERSION = "1.17.2"
+VERSION = "1.17.3"
 ROOT = Path(os.path.realpath(__file__)).parent.parent  # plugin root
 PROBE = ROOT / "scripts" / "bt_probe.sh"
 PTY = ROOT / "scripts" / "bt_agy_pty.py"
@@ -263,7 +263,7 @@ def build_cmd(peer, prompt, env, root, model_override=None, timeout=480):
             return argv, clean, root, "text", model
         return argv, clean, root, "agy", model
     if peer == "codex":
-        model = model_override if model_override is not None else env.get("bt_codex_model", "gpt-6.2-astra")
+        model = model_override if model_override is not None else env.get("bt_codex_model", "gpt-6.3-astra")
         home = env.get("bt_codex_home") or str(TMP / "bt-codex-home")
         argv = ["codex", "exec", "--ephemeral", "--ignore-user-config", "--ignore-rules", "-s", "read-only",
                 "--json", "--skip-git-repo-check", "-C", root]

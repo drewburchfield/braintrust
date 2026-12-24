@@ -26,8 +26,8 @@ CODEX_HOME = os.path.join(FIXTURE, "codex")
 OC_CONFIG = os.path.join(FIXTURE, "oc")
 
 ENV = {
-    "bt_agy_model": "gemini-4-neon-high", "bt_agy_fast_model": "gemini-3.8-flash-high",
-    "bt_codex_model": "gpt-6.2-astra", "bt_codex_home": CODEX_HOME,
+    "bt_agy_model": "gemini-4-neon-high", "bt_agy_fast_model": "gemini-helium-high",
+    "bt_codex_model": "gpt-6.3-astra", "bt_codex_home": CODEX_HOME,
     "bt_cursor_model": "grok-4.7-high", "bt_xai_via": "cursor",
     "bt_opencode_model": "zai-coding-plan/glm-5.3", "bt_opencode_variant": "max",
     "bt_opencode_config": OC_CONFIG, "bt_claude_model": "claude-opus-5-5[1m]",
@@ -129,7 +129,7 @@ class Commands(unittest.TestCase):
         a = pp.build_cmd("codex", "Q", ENV, "/r")[0]
         self.assertEqual(self.flag(a, "-s"), "read-only")
         self.assertEqual(self.flag(a, "-C"), "/r")
-        self.assertEqual(self.flag(a, "-m"), "gpt-6.2-astra")
+        self.assertEqual(self.flag(a, "-m"), "gpt-6.3-astra")
         a = pp.build_cmd("agy", "Q", ENV, "/r")[0]
         self.assertEqual(self.flag(a, "--mode"), "plan")
         self.assertEqual(self.flag(a, "--add-dir"), "/r")
@@ -158,10 +158,10 @@ class Commands(unittest.TestCase):
 
     def test_shared_cache_must_be_mine(self):
         f = Path(tempfile.mkdtemp(prefix="pp-own-")) / "models.env"
-        f.write_text("bt_codex_model=gpt-6.2-astra\n")
+        f.write_text("bt_codex_model=gpt-6.3-astra\n")
         f.chmod(0o644)
         self.assertTrue(pp.owned_by_me(f))
-        self.assertEqual(pp.load_env(f)["bt_codex_model"], "gpt-6.2-astra")
+        self.assertEqual(pp.load_env(f)["bt_codex_model"], "gpt-6.3-astra")
         f.chmod(0o666)
         self.assertFalse(pp.owned_by_me(f))
         with self.assertRaises(SystemExit):
@@ -197,7 +197,7 @@ class Retry(unittest.TestCase):
         self.script(["timeout", "ok"])
         r = pp.run_peer("agy", "Q", ENV, "/r", 10)
         self.assertEqual((r["status"], len(r["attempts"])), ("ok", 2))
-        self.assertEqual(self.models[1], "gemini-3.8-flash-high")
+        self.assertEqual(self.models[1], "gemini-helium-high")
 
     def test_connection_retried_once(self):
         self.script(["connection", "connection"])

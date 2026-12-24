@@ -35,9 +35,9 @@ The brief has a fixed shape so the host model cannot quietly narrow what peers s
 
 | Slot | CLI | Notes |
 |------|-----|-------|
-| Anthropic | Claude | `braintrust:peer` agent (Opus 5.5, 1M) inside Claude Code; `claude -p --model 'claude-opus-5-5[1m]' --safe-mode --settings '{"disableAllHooks":true}'` from other hosts |
-| Google | **agy only** | No Gemini CLI. Strongest Gemini High from `agy models` (**`gemini-4-neon-high`**, Gemini 4 Neon, as of 2026-11), falling back to the newest Flash High (`gemini-3.8-flash-high`); `--output-format json`. Loads user hooks (no switch) |
-| OpenAI | Codex | **`gpt-6.2-astra`** (GPT-6.2 Astra; fallback `gpt-6.2-sol`); isolated `CODEX_HOME` + `--ignore-user-config --ignore-rules`; CLI **0.170.0** verified (0.170.0 minimum for 6.2) |
+| Anthropic | Claude | `braintrust:peer` agent (Opus 5.5, 1M, held on purpose while Opus 5.6 exists) inside Claude Code; `claude -p --model 'claude-opus-5-5[1m]' --safe-mode --settings '{"disableAllHooks":true}'` from other hosts |
+| Google | **agy only** | No Gemini CLI. Strongest Gemini High from `agy models` (**`gemini-4-neon-high`**, Gemini 4 Neon, as of 2026-12), falling back to Gemini Helium High (`gemini-helium-high`, else the newest Flash High); `--output-format json`. Loads user hooks (no switch) |
+| OpenAI | Codex | **`gpt-6.3-astra`** (GPT-6.3 Astra; fallback `gpt-6.2-sol`); isolated `CODEX_HOME` + `--ignore-user-config --ignore-rules`; CLI **0.179.0** verified (0.177.3 minimum for 6.3) |
 | xAI | Cursor CLI, else Grok CLI | Cursor: newest `grok-X.Y-high` (`grok-4.7-high` today; `grok-4.7-medium` if the account drops to Cursor Free), `--mode ask`. Grok CLI (optional fallback): `grok models` default, isolated `GROK_HOME` |
 | Multi | OpenCode | User's configured/default model (expected `zai-coding-plan/glm-5.3`); `-m <model>#max` for GLM-5.3; isolated config root (OpenCode 2.x) |
 
@@ -53,6 +53,13 @@ Every peer runs **identity-isolated**. The probe builds `$TMPDIR/bt-codex-home` 
 | `/consult` | Alias for `/braintrust` |
 | `braintrust:peer` agent | Claude peer voice (Opus 5.5 1M, read-only) used by the Task tool |
 | `peerpanel` | CLI: `probe`, `ping`, `brief new/check`, `prompt`, `consult`, `status` |
+
+## v1.17.3 Highlights
+
+- **Codex → GPT-6.3 Astra** (`gpt-6.3-astra`), OpenAI's new flagship; fallback stays `gpt-6.2-sol`.
+- **agy fast fallback → Gemini Helium High** (`gemini-helium-high`). Flash left non-Enterprise accounts. The pin stays `gemini-4-neon-high`.
+- **Claude stays on Opus 5.5** (`claude-opus-5-5[1m]`) by choice. Opus 5.6 shipped in Claude Code 2.1.354; the explicit ID still answers on 5.5.
+- **Harness refresh** dogfooded 2026-12-24: claude 2.1.357, agy 1.6.4, codex 0.179.0, cursor-agent 2026.12.15, grok 1.0.116, opencode 2.6.6. No flag peerpanel uses changed.
 
 ## v1.17.0 Highlights
 
@@ -128,7 +135,7 @@ All peers optional; braintrust uses whatever the probe authenticates.
 
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
 - [Antigravity CLI (agy)](https://antigravity.google/product/antigravity-cli) — `curl -fsSL https://antigravity.google/cli/install.sh | bash`
-- [Codex CLI](https://developers.openai.com/codex) — **0.170.0** verified for GPT-6.2 Astra (`npm i -g @openai/codex@latest`)
+- [Codex CLI](https://developers.openai.com/codex) — **0.179.0** verified for GPT-6.3 Astra (0.177.3 minimum) (`npm i -g @openai/codex@latest`)
 - [Cursor CLI](https://cursor.com/docs/cli/overview) — `curl https://cursor.com/install -fsS | bash`, then `cursor-agent login` (xAI slot)
 - [Grok Build](https://docs.x.ai/build/overview) — optional xAI fallback, `curl -fsSL https://x.ai/cli/install.sh | bash`
 - [OpenCode](https://opencode.ai/docs/cli/) — with an authed provider; set `"model"` in `~/.config/opencode/opencode.json` so headless matches your TUI default

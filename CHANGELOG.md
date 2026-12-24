@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.17.3 — 2026-12-24
+
+Harness refresh, dogfooded 2026-12-24 on claude 2.1.357, agy 1.6.4, codex 0.179.0, cursor-agent 2026.12.15, grok 1.0.116 and opencode 2.6.6. Every flag `peerpanel` passes is still in each CLI's `--help`, and agy, Codex, Cursor and OpenCode answered `peerpanel ping`.
+
+- **Codex pin → `gpt-6.3-astra`.** GPT-6.3 Astra (2026-12-11) is first in the Codex catalog ("most capable"); 6.2 Astra is now "previous generation". Needs Codex CLI 0.177.3 or later; on an older CLI the probe falls back to `gpt-6.2-astra`, then `gpt-6.2-sol`.
+- **agy fast fallback → `gemini-helium-high`.** Gemini Flash dropped out of `agy models` on non-Enterprise accounts, so the probe wrote an empty `bt_agy_fast_model`. The probe now picks Gemini Helium High (Google's fast tier, launched 2026-12-18) and falls back to the newest Flash High only when Helium is missing. Helium's slug has no generation number, so it never outranks the Neon pin.
+- **Claude stays on Opus 5.5.** Claude Code 2.1.354 made Opus 5.6 (`claude-opus-5-6`) the default Opus and moves saved 5.5 picks to 5.6; the `opus[1m]` alias now resolves to 5.6. The explicit `claude-opus-5-5[1m]` pin still answers on Opus 5.5 (checked in `modelUsage`). Braintrust holds 5.5 at Drew's request until he says to move, and the refresh checklist no longer says to bump it.
+- agy 1.6.x runs Agent Plugins 1.1 hooks in local sessions; a headless plan-mode run still showed no hook or hcom text and still refused a file write and `touch`.
+- Docs: Fable is `claude-fable-5-2` (one line still said 5.1); version table, model catalogs and dates refreshed.
+
 ## 1.17.2 — 2026-12-02
 
 - **peerpanel in the Homebrew tap.** `brew install drewburchfield/tap/peerpanel` installs the same release for your terminal and for hosts other than Claude Code. The formula keeps the plugin layout (`bin/`, `scripts/`, `grounding-protocol.md`) under `libexec`. A scheduled workflow in the tap points the formula at each new `v<version>` tag here.

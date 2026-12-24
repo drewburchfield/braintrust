@@ -31,7 +31,7 @@ The user's real homes carry SessionStart/PreToolUse hooks and plugins that talk 
 | opencode | `~/.config/opencode/` → `plugins/` (hcom, herdr-agent-state.js), MCP, skills | Empty `XDG_CONFIG_HOME` + `--standalone` (2.x removed `--pure`) |
 | claude | `~/.claude/settings.json` hooks, global CLAUDE.md, MCP, plugins | `braintrust:peer` agent inside Claude Code; `--safe-mode --settings '{"disableAllHooks":true}'` for `claude -p` |
 | cursor | `~/.cursor/hooks.json` (cmux, hcom notice), user rules, `~/.cursor/plugins` | `--mode ask` (no shell) + `CMUX_CURSOR_HOOKS_DISABLED=1` + no `--approve-mcps`/`--plugin-dir`. hcom notice still reaches context; verified it does not change answers |
-| agy | `~/.gemini/config/hooks.json` (hcom lifecycle + tool hooks, herdr; since 2026-09-23) | No switch to skip them. Verified 2026-11-21 (agy 1.5.14): headless answers clean, no hcom/herdr text. Watch for bus chatter; skip the slot if it appears |
+| agy | `~/.gemini/config/hooks.json` (hcom lifecycle + tool hooks, herdr; since 2026-09-23) | No switch to skip them. Verified 2026-12-24 (agy 1.6.4): headless answers clean, no hcom/herdr text. Watch for bus chatter; skip the slot if it appears |
 
 The probe builds both isolated homes under `$TMPDIR` on every run. Never point a consult at `~/.grok` or `~/.codex`.
 
@@ -45,8 +45,8 @@ The probe builds both isolated homes under `$TMPDIR` on every run. Never point a
 | OAuth re-prompt macOS | keyringAuth 1s timeout (#51) | Keychain warm-up before call |
 | Empty after success previously | Quota (#56) | Stop calling agy this session; note gap |
 | Exit 0 with empty stdout | Dropped agent stream (fixed in 1.1.18) | Treat empty as failure; prefer `--output-format json` and check `.status` |
-| Pinned slug 404 | Older generation retired (3.7/3.6 Flash and 3.1 Pro left in agy 1.4.0) | Probe picks the strongest `gemini-*-high` from `agy models` and falls back to the newest Flash High; re-run probe |
-| Google slot slow on big packages | Neon High is ~1.5-2x slower than Flash High | Use `$bt_agy_fast_model` for quick checks; keep Neon for the real consult |
+| Pinned slug 404 | Older generation retired (3.7/3.6 Flash and 3.1 Pro left in agy 1.4.0; Flash and Argon left non-Enterprise accounts by 2026-12) | Probe picks the strongest `gemini-*-high` from `agy models` and falls back to Helium High (else the newest Flash High); re-run probe |
+| Google slot slow on big packages | Neon High is slower than the fast tier (Helium High, formerly Flash High) | Use `$bt_agy_fast_model` for quick checks; keep Neon for the real consult |
 | Answer mentions hcom / agent bus | `~/.gemini/config/hooks.json` hcom hooks fired | No isolation switch exists. Skip the Google slot and note it; do not edit the user's hooks from a consult |
 
 ### Codex
@@ -121,10 +121,10 @@ timeout 60 agy --print "say ok" --dangerously-skip-permissions --output-format j
   ${bt_agy_model:+--model "$bt_agy_model"} 2>/tmp/bt_agy.err \
   | jq -r 'if .status=="SUCCESS" then .response else .error // .status end'
 
-# codex (GPT-6.2 Astra primary; CLI 0.170.0 verified)
+# codex (GPT-6.3 Astra primary; CLI 0.179.0 verified)
 CODEX_HOME="${bt_codex_home:-${TMPDIR:-/tmp}/bt-codex-home}" \
   codex exec --ephemeral --ignore-user-config --ignore-rules -s read-only --json --skip-git-repo-check \
-  -m "${bt_codex_model:-gpt-6.2-astra}" \
+  -m "${bt_codex_model:-gpt-6.3-astra}" \
   -C "${TMPDIR:-/tmp}" "say ok" < /dev/null 2>/tmp/bt_codex.err \
   | jq -rs '(map(select(.type=="error" or .type=="turn.failed")) | last) as $e
             | if $e then ($e.error.message // $e.message) else (map(select(.item.type?=="agent_message")) | last | .item.text) end'

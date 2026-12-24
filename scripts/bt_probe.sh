@@ -25,7 +25,7 @@
 #      claude   -> Task tool inside Claude Code; else claude -p --safe-mode (no CLAUDE.md/MCP/plugins/hooks,
 #                  keeps keychain auth) + --settings '{"disableAllHooks":true}'
 #      agy      -> plain --print. hcom/herdr hooks live in ~/.gemini/config/hooks.json (since
-#                  2026-09-23) and agy has no switch to skip them; verified 2026-11-21 (agy 1.5.14)
+#                  2026-09-23) and agy has no switch to skip them; verified 2026-12-24 (agy 1.6.4)
 #                  that headless answers stay clean and register no hcom agent.
 #  * xAI slot: Cursor CLI (cursor-agent) first, Grok CLI second, one xAI voice per consult.
 #    Cursor pins the newest `grok-X.Y-high` it lists (grok-4.7-high as of 2026-11-21); on the
@@ -33,8 +33,8 @@
 #    Cursor has no flag to skip ~/.cursor/hooks.json or user rules, so the hcom notice
 #    line and rules still reach context; ask mode keeps them from turning into actions.
 #  * Grok CLI default comes from `grok models` ("Default model:"); fallback grok-4.7.
-#  * Codex primary model is gpt-6.2-astra (GPT-6.2 Astra, frontier). Fallback order: gpt-6.2-astra ->
-#    gpt-6.2-sol (latest workhorse) -> product default. Because --ignore-user-config is set, we MUST pass -m.
+#  * Codex primary model is gpt-6.3-astra (GPT-6.3 Astra, frontier). Fallback order: gpt-6.3-astra ->
+#    gpt-6.2-astra -> gpt-6.2-sol (fast workhorse) -> product default. Because --ignore-user-config is set, we MUST pass -m.
 #    A usage-limit error is reported verbatim (bt_codex_error) instead of "empty/timeout".
 #  * OpenCode uses the user's configured/default model (opencode.json "model",
 #    else last non-free session model). Expected id contains glm-5.3 (zai-coding-plan/glm-5.3);
@@ -42,9 +42,10 @@
 #    passed as `-m <model>#max` (OpenCode 2.x syntax).
 #  * agy Google pin is the strongest `gemini-*-high` slug `agy models` lists: newest generation
 #    first, then family rank neon > carbon > (unknown) > argon > hydrogen > flash.
-#    gemini-4-neon-high as of 2026-11-21. The newest
-#    `gemini-*-flash-high` (gemini-3.8-flash-high) is bt_agy_fast_model and the fallback pin.
-#  * Claude consult default is claude-opus-5-5[1m] (Opus 5.5, 1M context). Liveness probe uses haiku.
+#    gemini-4-neon-high as of 2026-12-24. bt_agy_fast_model is gemini-helium-high when listed (Google's
+#    fast tier since 2026-12-18; Flash is Enterprise-only), else the newest gemini-*-flash-high.
+#  * Claude consult default is claude-opus-5-5[1m] (Opus 5.5, 1M context), held at Drew's request
+#    (2026-12-24) although Opus 5.6 exists; do not bump in a refresh. Liveness probe uses haiku.
 #  * agy 1.1.0+ works bare-piped; PTY wrapper is a durable fallback.
 
 set -u
@@ -181,8 +182,9 @@ security find-generic-password -s "Antigravity Safe Storage" >/dev/null 2>&1 || 
 # --- Antigravity (agy) - ONLY Google path ---
 # Pin the strongest Gemini "High" slug the account lists: newest generation first, then the
 # family rank neon > carbon > unknown > argon > hydrogen > flash (gemini-4-neon-high as of
-# 2026-11-21). Families are ranked explicitly because several now share a generation. The newest
-# gemini-*-flash-high (gemini-3.8-flash-high) is the fast fallback when the pin fails.
+# 2026-12-24). Families are ranked explicitly because several now share a generation. The fast
+# fallback is gemini-helium-high when listed (no generation number, so it never ranks as the pin),
+# else the newest gemini-*-flash-high.
 # Parse --output-format json (.status / .response). Text + PTY remain fallbacks.
 _agy_rank() {
   grep -oE '^gemini-[0-9]+(\.[0-9]+)?-[a-z]+-high' \
@@ -190,7 +192,10 @@ _agy_rank() {
     | sort -k1,1n -k2,2n -k3,3n | tail -1 | awk '{print $4}'
 }
 resolve_agy_model() { printf '%s\n' "$1" | _agy_rank; }
-resolve_agy_fast_model() { printf '%s\n' "$1" | grep -E '^gemini-[0-9]+(\.[0-9]+)?-flash-high' | _agy_rank; }
+resolve_agy_fast_model() {
+  if printf '%s\n' "$1" | grep -qE '^gemini-helium-high([[:space:]]|$)'; then echo gemini-helium-high; return; fi
+  printf '%s\n' "$1" | grep -E '^gemini-[0-9]+(\.[0-9]+)?-flash-high' | _agy_rank
+}
 agy_ok() {  # agy_ok <model>: one-word liveness; sets agy_needs_pty
   local model="$1" out rc response=""
   agy_needs_pty=false
@@ -233,16 +238,16 @@ probe_agy() {
   echo "Antigravity (agy): available [Google AI only; pty=$agy_needs_pty; model=${picked:-account-tier}; fast=${fast:-none}]" > "$D/agy.log"
 }
 
-# --- Codex (isolated clean-slate + ignore-user-config; primary model gpt-6.2-astra) ---
-# GPT-6.2 Astra is the frontier OpenAI model for this slot (verified on Codex CLI 0.170.0).
-# Fallback order: gpt-6.2-astra -> gpt-6.2-sol -> product default.
+# --- Codex (isolated clean-slate + ignore-user-config; primary model gpt-6.3-astra) ---
+# GPT-6.3 Astra is the frontier OpenAI model for this slot (verified on Codex CLI 0.179.0).
+# Fallback order: gpt-6.3-astra -> gpt-6.2-astra (CLI older than 0.177.3) -> gpt-6.2-sol -> product default.
 # Usage-limit / auth errors are captured from the JSONL `error` event and reported.
 probe_codex() {
-  printf 'bt_codex_available=false\nbt_codex_model=gpt-6.2-astra\nbt_codex_error=\n' > "$D/codex.env"
+  printf 'bt_codex_available=false\nbt_codex_model=gpt-6.3-astra\nbt_codex_error=\n' > "$D/codex.env"
   command -v codex &>/dev/null || { echo "Codex: not installed" > "$D/codex.log"; return; }
   local out rc model="" ver err="" raw="$D/codex.jsonl"
   ver=$(codex --version 2>/dev/null | head -1)
-  for model in "gpt-6.2-astra" "gpt-6.2-sol" ""; do
+  for model in "gpt-6.3-astra" "gpt-6.2-astra" "gpt-6.2-sol" ""; do
     for a in 1 2; do
       local margs=()
       [ -n "$model" ] && margs=(-m "$model")
@@ -267,8 +272,8 @@ probe_codex() {
   if grep -q 'bt_codex_available=true' "$D/codex.env"; then
     # shellcheck disable=SC1090
     . "$D/codex.env"
-    if [ "${bt_codex_model:-}" = "gpt-6.2-astra" ]; then
-      echo "Codex: available ($ver; model=gpt-6.2-astra / GPT-6.2 Astra; isolated + --ignore-user-config)" > "$D/codex.log"
+    if [ "${bt_codex_model:-}" = "gpt-6.3-astra" ]; then
+      echo "Codex: available ($ver; model=gpt-6.3-astra / GPT-6.3 Astra; isolated + --ignore-user-config)" > "$D/codex.log"
     elif [ -z "${bt_codex_model:-}" ]; then
       echo "Codex: available ($ver; product default; Astra and Sol unavailable — upgrade: npm i -g @openai/codex@latest)" > "$D/codex.log"
     else
@@ -282,7 +287,7 @@ probe_codex() {
 }
 
 # --- Grok (Grok Build; xAI fallback only; advertised default from `grok models`, fallback grok-4.7) ---
-# Verified on grok 1.0.92 (2026-11-21) from the isolated GROK_HOME; Cursor still fills the xAI slot first.
+# Last live answer on grok 1.0.92 (2026-11-21) from the isolated GROK_HOME; flags rechecked on 1.0.116; Cursor still fills the xAI slot first.
 resolve_grok_model() {
   local listing default cand
   listing=$(rt 30 env GROK_HOME="$bt_grok_home" GROK_DISABLE_AUTOUPDATER=1 grok models 2>/dev/null) || true
@@ -523,7 +528,7 @@ bt_agy_model=${bt_agy_model:-}
 bt_agy_fast_model=${bt_agy_fast_model:-}
 bt_codex_available=${bt_codex_available:-false}
 bt_codex_home=${bt_codex_home:-${TMPDIR:-/tmp}/bt-codex-home}
-bt_codex_model=${bt_codex_model-gpt-6.2-astra}
+bt_codex_model=${bt_codex_model-gpt-6.3-astra}
 bt_codex_error="${bt_codex_error:-}"
 bt_cursor_available=${bt_cursor_available:-false}
 bt_cursor_model=${bt_cursor_model:-grok-4.7-high}
@@ -539,7 +544,7 @@ bt_opencode_config=${bt_opencode_config:-${TMPDIR:-/tmp}/bt-opencode-config}
 bt_claude_cli_available=${bt_claude_cli_available:-false}
 bt_claude_model="${bt_claude_model:-claude-opus-5-5[1m]}"
 bt_probe_ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-bt_probe_version=1.17.2
+bt_probe_version=1.17.3
 bt_probe_in_claude_code=$( [ -n "${CLAUDECODE:-}${CLAUDE_CODE_ENTRYPOINT:-}" ] && echo true || echo false )
 EOF
 # Rename into place with rename(2): a plain write would follow a symlink planted at the shared /tmp path,

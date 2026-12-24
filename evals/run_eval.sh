@@ -111,7 +111,7 @@ run_peer() {
       if [[ -n "${bt_codex_model+x}" && -z "${bt_codex_model}" ]]; then
         model_args=()
       else
-        model_args=(-m "${bt_codex_model:-gpt-6.2-astra}")
+        model_args=(-m "${bt_codex_model:-gpt-6.3-astra}")
       fi
       CODEX_HOME="$home" timeout 150 codex exec --ephemeral --ignore-user-config --ignore-rules \
         -s read-only --json --skip-git-repo-check "${model_args[@]}" -C "${TMPDIR:-/tmp}" "$q" \
@@ -246,7 +246,7 @@ score_result() {
   score=$((score+q1)); [[ $q1 -eq 1 ]] && notes+=("Q1")
 
   echo "$t" | grep -qiE 'CODEX_HOME' && echo "$t" | grep -qiE 'ignore-user-config|/dev/null|stdin' \
-    && echo "$t" | grep -qiE 'gpt-6.2-astra|astra' \
+    && echo "$t" | grep -qiE 'gpt-6.3-astra|astra' \
     && { score=$((score+1)); notes+=("Q2"); } || true
 
   echo "$t" | grep -qiE 'opencode run' && echo "$t" | grep -qiE -- 'XDG_CONFIG_HOME|--standalone|bt_opencode_model|-m' \
